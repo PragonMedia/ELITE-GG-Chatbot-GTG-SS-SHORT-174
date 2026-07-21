@@ -149,7 +149,7 @@ async function fetchRouteData(domain, route) {
 }
 
 // Global variable to store ringbaID
-let ringbaID = "CA96589cff1d5d4fa48f459da7dbd3a728"; // Fallback default
+let ringbaID = "CAd4c016a37829477688c3482fb6fd01de"; // Fallback default
 
 // Fetch route data on page load (saved for phone number when qualified - number.php is NOT called on load)
 (async function initRingbaID() {
@@ -493,31 +493,11 @@ $("button.chat-button").on("click", function () {
 
       newUrl.searchParams.delete("qualified");
       newUrl.searchParams.set("qualified", "no");
-
-      // Build CLAIM NOW button URL with clickID and mb parameters
-      const clickID =
-        localStorage.getItem("rt_clickid") ||
-        newUrl.searchParams.get("clickid") ||
-        "";
-      const mbParam = newUrl.searchParams.get("mb") || "";
-      // Only set iframe URL if gtg is not "1" (will be shown later based on gtg value)
-      const gtgValue = localStorage.getItem("gtg");
-      if (gtgValue !== "1") {
-        const claimNowIframeUrl = `https://policyfinds.com/sq1/claim-button.html?clickid=${encodeURIComponent(
-          clickID,
-        )}&mb=${encodeURIComponent(mbParam)}`;
-
-        // Set the src for the claim now iframe
-        const claimNowIframe = document.getElementById("claim-now-iframe");
-        if (claimNowIframe) {
-          claimNowIframe.src = claimNowIframeUrl;
-        }
-      }
     }
 
-    // For both Medicare answers: run number.php/loadRingba before showing messages so final phone reveal timing is consistent.
+    // Yes → phone CTA (number.php/Ringba). No → Claim Now CTA (skip phone fetch).
     (async function () {
-      if (buttonValue == "Yes" || buttonValue == "No") {
+      if (buttonValue == "Yes") {
         await updatePhoneNumberReactive();
       }
       scrollToBottom();
@@ -543,13 +523,24 @@ $("button.chat-button").on("click", function () {
               scrollToBottom();
               setTimeout(function () {
                 $(".temp-typing").remove();
-                $("#msg17").before(typingEffect());
+                if (buttonValue == "Yes") {
+                  $("#msg17").before(typingEffect());
+                } else if (buttonValue == "No") {
+                  $("#msg19-contact").before(typingEffect());
+                }
                 scrollToBottom();
                 setTimeout(function () {
                   $(".temp-typing").remove();
-                  $("#msg17").removeClass("hidden");
-                  scrollToBottom();
-                  startCountdown();
+                  if (buttonValue == "Yes") {
+                    $("#msg19-contact").addClass("hidden");
+                    $("#msg17").removeClass("hidden");
+                    scrollToBottom();
+                    startCountdown();
+                  } else if (buttonValue == "No") {
+                    $("#msg17").addClass("hidden");
+                    $("#msg19-contact").removeClass("hidden");
+                    scrollToBottom();
+                  }
                 }, 750);
               }, speed);
             }, speed);
